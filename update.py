@@ -38,12 +38,12 @@ def stars(count):
     return f"★ {count / 1000:.1f}k" if count >= 1000 else f"★ {count}"
 
 
-def save(name, width, height, *parts, left=-5, gutter=10):
-    width += gutter
+def save(name, width, height, *parts):
+    width += 10
     height += 10
     (TILES / f"{name}.svg").write_text(
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" '
-        f'viewBox="{left} -5 {width} {height}" '
+        f'viewBox="-5 -5 {width} {height}" '
         f'font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">'
         f'{"".join(parts)}</svg>\n', encoding="utf-8", newline="\n",
     )
@@ -90,19 +90,17 @@ def main():
          text(28, 34, "last 12 months", 14, DIM), text(28, 94, total, 58, GREEN, BOLD),
          text(50 + len(total) * 35, 94, "contributions"), *bars)
 
-    # Crop one shared panel into two halves so each project can link separately.
-    panel = (
+    panel = [
         '<linearGradient id="orange" x2="1" y2="1"><stop stop-color="#c2410c"/>'
         '<stop offset="1" stop-color="#63230e"/></linearGradient>',
         box(840, 150, "url(#orange)", "#d9622b"),
         '<path d="M420 23v104" stroke="#d9622b"/>',
-    )
-    for (repo, description), count, left, x in zip(projects, project_stars, (-5, 420), (28, 448)):
+    ]
+    for (repo, description), count, x in zip(projects, project_stars, (28, 448)):
         name = repo.split("/")[1]
-        save(name.lower(), 420, 150, *panel,
-             text(x, 56, stars(count), 40, weight=BOLD),
-             text(x, 94, name, 20, weight=BOLD), text(x, 122, description, 15),
-             left=left, gutter=5)
+        panel.extend((text(x, 56, stars(count), 40, weight=BOLD),
+                      text(x, 94, name, 20, weight=BOLD), text(x, 122, description, 15)))
+    save("projects", 840, 150, *panel)
 
     for label, width, key in (
         ("commits", 273, "totalCommitContributions"),
