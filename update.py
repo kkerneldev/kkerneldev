@@ -38,13 +38,12 @@ def stars(count):
     return f"★ {count / 1000:.1f}k" if count >= 1000 else f"★ {count}"
 
 
-def save(name, width, height, *parts):
-    # Five units of padding on each side form the gutters between cards.
-    width += 10
+def save(name, width, height, *parts, left=-5, gutter=10):
+    width += gutter
     height += 10
     (TILES / f"{name}.svg").write_text(
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" '
-        f'viewBox="-5 -5 {width} {height}" '
+        f'viewBox="{left} -5 {width} {height}" '
         f'font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">'
         f'{"".join(parts)}</svg>\n', encoding="utf-8", newline="\n",
     )
@@ -59,9 +58,13 @@ def main():
     calendar = year["contributionCalendar"]
     with urlopen(user["avatarUrl"], timeout=30) as response:
         avatar = f'data:{response.headers.get_content_type()};base64,{base64.b64encode(response.read()).decode("ascii")}'
-    project_stars = json.loads(subprocess.check_output(
-        ["gh", "api", "repos/LCEReborn-Live/LCEReborn"],
-    ))["stargazers_count"]
+    projects = (
+        ("kkerneldev/Elyhorizon", "Minecraft Java Edition in Rust"),
+        ("LCEReborn-Live/LCEReborn", "Minecraft Wii U Edition reimagined for PC"),
+    )
+    project_stars = [json.loads(subprocess.check_output(
+        ["gh", "api", f"repos/{repo}"],
+    ))["stargazers_count"] for repo, _ in projects]
 
     weeks = [sum(day["contributionCount"] for day in week["contributionDays"]) for week in calendar["weeks"]]
     peak = max(max(weeks), 1) ** 0.5
@@ -87,13 +90,19 @@ def main():
          text(28, 34, "last 12 months", 14, DIM), text(28, 94, total, 58, GREEN, BOLD),
          text(50 + len(total) * 35, 94, "contributions"), *bars)
 
-    save("lcereborn", 840, 150,
-         '<linearGradient id="orange" x2="1" y2="1"><stop stop-color="#c2410c"/>'
-         '<stop offset="1" stop-color="#63230e"/></linearGradient>',
-         box(840, 150, "url(#orange)", "#d9622b"),
-         text(28, 56, stars(project_stars), 40, weight=BOLD),
-         text(28, 94, "LCEReborn", 20, weight=BOLD),
-         text(28, 122, "Minecraft Wii U Edition reimagined for PC", 15))
+    # Crop one shared panel into two halves so each project can link separately.
+    panel = (
+        '<linearGradient id="orange" x2="1" y2="1"><stop stop-color="#c2410c"/>'
+        '<stop offset="1" stop-color="#63230e"/></linearGradient>',
+        box(840, 150, "url(#orange)", "#d9622b"),
+        '<path d="M420 23v104" stroke="#d9622b"/>',
+    )
+    for (repo, description), count, left, x in zip(projects, project_stars, (-5, 420), (28, 448)):
+        name = repo.split("/")[1]
+        save(name.lower(), 420, 150, *panel,
+             text(x, 56, stars(count), 40, weight=BOLD),
+             text(x, 94, name, 20, weight=BOLD), text(x, 122, description, 15),
+             left=left, gutter=5)
 
     for label, width, key in (
         ("commits", 273, "totalCommitContributions"),
